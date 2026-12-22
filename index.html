@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowCRM</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family: system-ui,'Segoe UI',Roboto,sans-serif; }
+  body { background:#f4f7fc; min-height:100vh; }
+
+  /* ---------- LOGIN ---------- */
+  #loginScreen { display:flex; align-items:center; justify-content:center; min-height:100vh; padding:20px; }
+  .login-card {
+    background:#fff; border-radius:28px; padding:40px 36px;
+    box-shadow:0 25px 50px -12px rgba(0,0,0,.25); width:100%; max-width:400px;
+  }
+  .login-card .logo {
+    width:56px; height:56px; border-radius:16px; background:#1e3a8a; color:#fff;
+    display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:700; margin:0 auto 20px;
+  }
+  .login-card h2 { text-align:center; color:#0b1e3a; margin-bottom:6px; }
+  .login-card p.sub { text-align:center; color:#64748b; font-size:.9rem; margin-bottom:28px; }
+  .field { margin-bottom:16px; }
+  .field label { display:block; font-size:.8rem; font-weight:600; color:#475569; margin-bottom:6px; }
+  .field input, .field select {
+    width:100%; padding:12px 14px; border:1px solid #e2e8f0; border-radius:12px;
+    font-size:.95rem; outline:none; transition:border .15s; background:#fff;
+  }
+  .field input:focus, .field select:focus { border-color:#1e3a8a; box-shadow:0 0 0 3px rgba(30,58,138,.1); }
+  .btn {
+    width:100%; background:#1e3a8a; color:#fff; border:none; border-radius:12px;
+    padding:13px; font-size:.95rem; font-weight:600; cursor:pointer; transition:background .15s;
+  }
+  .btn:hover { background:#172e6e; }
+  .btn-danger { background:#dc2626; }
+  .btn-danger:hover { background:#b91c1c; }
+  .btn-sm { width:auto; padding:8px 16px; font-size:.85rem; border-radius:10px; }
+  .error-msg {
+    background:#fef2f2; color:#dc2626; border:1px solid #fecaca;
+    padding:10px 14px; border-radius:10px; font-size:.85rem; margin-bottom:16px; display:none;
+  }
+  .hint { text-align:center; font-size:.75rem; color:#94a3b8; margin-top:18px; }
+  .reset-link {
+    text-align:center; font-size:.75rem; color:#94a3b8; margin-top:10px;
+  }
+  .reset-link a { color:#1e3a8a; cursor:pointer; text-decoration:underline; }
+
+  /* ---------- APP ---------- */
+  #app { display:none; max-width:1500px; margin:0 auto; padding:20px; }
+  .crm-container {
+    background:#fff; border-radius:32px; overflow:hidden;
+    box-shadow:0 25px 50px -12px rgba(0,0,0,.25);
+  }
+  .crm-header {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:20px 28px; border-bottom:1px solid #e9eef2;
+  }
+  .logo-area { display:flex; align-items:center; gap:12px; }
+  .logo-icon {
+    background:#1e3a8a; width:40px; height:40px; border-radius:12px;
+    display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700;
+  }
+  .logo-area h1 { font-size:1.5rem; color:#0b1e3a; }
+  .user-area { display:flex; align-items:center; gap:14px; }
+  .user-area span { font-size:.9rem; color:#475569; }
+  .content { padding:28px; background:#fafcff; }
+
+  .stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:18px; margin-bottom:28px; }
+  .stat-card {
+    background:#fff; border-radius:20px; padding:20px; border:1px solid #eef2f6;
+    box-shadow:0 8px 20px -8px rgba(0,0,0,.08);
+  }
+  .stat-card span.label { font-size:.78rem; text-transform:uppercase; color:#64748b; font-weight:600; }
+  .stat-card .value { font-size:1.8rem; font-weight:700; color:#0b1e3a; margin-top:8px; }
+
+  .section-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; flex-wrap:wrap; gap:12px; }
+  .section-header h2 { font-size:1.3rem; color:#0b1e3a; }
+  .btn-primary {
+    background:#1e3a8a; color:#fff; border:none; border-radius:40px;
+    padding:10px 20px; font-weight:600; font-size:.9rem; cursor:pointer;
+    display:flex; align-items:center; gap:8px;
+  }
+  .btn-primary:hover { background:#172e6e; }
+
+  .filters { display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+  .search-bar {
+    display:flex; align-items:center; background:#f1f5f9; border-radius:40px;
+    padding:6px 16px; gap:8px; flex:1; min-width:240px;
+  }
+  .search-bar input { border:none; background:transparent; padding:6px 0; outline:none; width:100%; font-size:.9rem; }
+  .filters select {
+    padding:10px 16px; border:1px solid #e2e8f0; border-radius:40px;
+    font-size:.88rem; background:#fff; outline:none; cursor:pointer;
+  }
+
+  /* modal */
+  .modal-overlay {
+    display:none; position:fixed; inset:0; background:rgba(15,23,42,.5);
+    align-items:center; justify-content:center; padding:20px; z-index:100; overflow-y:auto;
+  }
+  .modal-overlay.open { display:flex; }
+  .modal {
+    background:#fff; border-radius:24px; padding:28px; width:100%; max-width:560px;
+    max-height:90vh; overflow-y:auto; margin:auto;
+  }
+  .modal h3 { color:#0b1e3a; margin-bottom:20px; }
+  .modal .field { margin-bottom:14px; }
+  .field-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .modal-actions { display:flex; gap:10px; margin-top:20px; }
+  .modal-actions .btn { flex:1; }
+
+  table { width:100%; border-collapse:collapse; background:#fff; border-radius:20px; overflow:hidden; border:1px solid #eef2f6; min-width:1100px; }
+  th {
+    text-align:left; padding:13px 14px; font-size:.72rem; text-transform:uppercase;
+    letter-spacing:.4px; color:#475569; background:#f9fbfd; border-bottom:1px solid #e9eef2; white-space:nowrap;
+  }
+  td { padding:12px 14px; border-bottom:1px solid #f1f5f9; font-size:.86rem; color:#1e293b; vertical-align:middle; }
+  tr:last-child td { border-bottom:none; }
+  .table-scroll { overflow-x:auto; border-radius:20px; }
+  .contact-avatar {
+    width:36px; height:36px; border-radius:11px; background:#eef2ff; color:#1e3a8a;
+    display:flex; align-items:center; justify-content:center; font-weight:700; font-size:.82rem; flex-shrink:0;
+  }
+  .contact-cell { display:flex; align-items:center; gap:10px; }
+  .contact-name { font-weight:600; color:#0b1e3a; white-space:nowrap; }
+  .badge { padding:4px 10px; border-radius:50px; font-size:.7rem; font-weight:600; white-space:nowrap; display:inline-block; }
+  .badge-no-answer { background:#f1f5f9; color:#475569; }
+  .badge-call-back { background:#e0f2fe; color:#075985; }
+  .badge-wrong-info { background:#fef3c7; color:#92400e; }
+  .badge-in-process { background:#e0e7ff; color:#3730a3; }
+  .badge-reassign { background:#fae8ff; color:#86198f; }
+  .badge-fake-lead { background:#fee2e2; color:#991b1b; }
+  .badge-not-interested { background:#f1f5f9; color:#64748b; }
+  .icon-btn {
+    background:none; border:none; cursor:pointer; color:#94a3b8;
+    font-size:.95rem; padding:6px; border-radius:8px; transition:all .15s;
+  }
+  .icon-btn:hover { color:#1e3a8a; background:#eef2ff; }
+  .icon-btn.delete:hover { color:#dc2626; background:#fef2f2; }
+  .empty-state { text-align:center; padding:40px; color:#94a3b8; background:#fff; border-radius:20px; border:1px solid #eef2f6; }
+  .toast {
+    position:fixed; bottom:24px; right:24px; background:#0b1e3a; color:#fff;
+    padding:12px 20px; border-radius:12px; font-size:.9rem; opacity:0;
+    transition:opacity .3s; pointer-events:none; z-index:200;
+  }
+  .toast.show { opacity:1; }
+  .money-lost { color:#dc2626; font-weight:600; }
+  .money-paid { color:#059669; font-weight:600; }
+
+  @media (max-width:900px) {
+    .stats-grid { grid-template-columns:repeat(2,1fr); }
+  }
+  @media (max-width:600px) {
+    .stats-grid { grid-template-columns:1fr; }
+    .crm-header { flex-direction:column; gap:12px; align-items:stretch; }
+    .user-area { justify-content:space-between; }
+    .field-row { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="logo">C</div>
+    <h2>FlowCRM</h2>
+    <p class="sub">Sign in to your workspace</p>
+    <div class="error-msg" id="loginError"></div>
+    <div class="field">
+      <label>Username</label>
+      <input type="text" id="loginUser" autocomplete="username" placeholder="e.g. admin">
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="loginPass" autocomplete="current-password" placeholder="••••••••">
+    </div>
+    <button class="btn" id="loginBtn">Sign in</button>
+    <p class="hint">Default login → <strong>admin</strong> / <strong>admin123</strong></p>
+    <p class="reset-link">Wrong password? <a id="resetLoginLink">Reset login data</a></p>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app">
+  <div class="crm-container">
+    <div class="crm-header">
+      <div class="logo-area">
+        <div class="logo-icon">C</div>
+        <h1>FlowCRM</h1>
+      </div>
+      <div class="user-area">
+        <span id="welcomeUser"></span>
+        <button class="btn btn-sm btn-danger" id="logoutBtn">Logout</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="label">Total leads</span>
+          <div class="value" id="statContacts">0</div>
+        </div>
+        <div class="stat-card">
+          <span class="label">In process</span>
+          <div class="value" id="statProcess">0</div>
+        </div>
+        <div class="stat-card">
+          <span class="label">Amount lost</span>
+          <div class="value" id="statLost">$0</div>
+        </div>
+        <div class="stat-card">
+          <span class="label">Amount paid</span>
+          <div class="value" id="statPaid">$0</div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <h2>Leads</h2>
+        <button class="btn-primary" id="addContactBtn">
+          <i class="fas fa-plus"></i> Add lead
+        </button>
+      </div>
+
+      <div class="filters">
+        <div class="search-bar">
+          <i class="fas fa-search" style="color:#94a3b8;"></i>
+          <input type="text" id="searchInput" placeholder="Search name, surname, email, brand, user ID...">
+        </div>
+        <select id="statusFilter">
+          <option value="">All statuses</option>
+          <option value="No answer">No answer</option>
+          <option value="Call back">Call back</option>
+          <option value="Wrong info">Wrong info</option>
+          <option value="In process">In process</option>
+          <option value="Reassign">Reassign</option>
+          <option value="Fake lead">Fake lead</option>
+          <option value="Not interested">Not interested</option>
+        </select>
+      </div>
+
+      <div class="table-scroll" id="tableWrap"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MODAL ================= -->
+<div class="modal-overlay" id="contactModal">
+  <div class="modal">
+    <h3 id="modalTitle">Add lead</h3>
+
+    <div class="field">
+      <label>User ID *</label>
+      <input type="text" id="cUserId" placeholder="e.g. 1001">
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label>Name *</label>
+        <input type="text" id="cName" placeholder="Jane">
+      </div>
+      <div class="field">
+        <label>Surname</label>
+        <input type="text" id="cSurname" placeholder="Doe">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Email</label>
+      <input type="email" id="cEmail" placeholder="jane@company.com">
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label>Country</label>
+        <input type="text" id="cCountry" placeholder="United Kingdom">
+      </div>
+      <div class="field">
+        <label>Age</label>
+        <input type="number" id="cAge" placeholder="34" min="0" max="120">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Brand</label>
+      <input type="text" id="cBrand" placeholder="e.g. BrandX">
+    </div>
+
+    <div class="field">
+      <label>Address</label>
+      <input type="text" id="cAddress" placeholder="123 Main St, London">
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label>Amount lost ($)</label>
+        <input type="number" id="cAmountLost" placeholder="0" min="0" step="100">
+      </div>
+      <div class="field">
+        <label>Amount paid ($)</label>
+        <input type="number" id="cAmountPaid" placeholder="0" min="0" step="100">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Status</label>
+      <select id="cStatus">
+        <option value="No answer">No answer</option>
+        <option value="Call back">Call back</option>
+        <option value="Wrong info">Wrong info</option>
+        <option value="In process">In process</option>
+        <option value="Reassign">Reassign</option>
+        <option value="Fake lead">Fake lead</option>
+        <option value="Not interested">Not interested</option>
+      </select>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn" style="background:#f1f5f9;color:#475569;" id="cancelModalBtn">Cancel</button>
+      <button class="btn" id="saveContactBtn">Save lead</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   FLOWCRM — leads CRM (localStorage)
+   ========================================================= */
+
+const USERS_KEY = 'flowcrm_users_v3';       // bumped version
+const CONTACTS_KEY = 'flowcrm_contacts_v3';  // bumped version
+const SESSION_KEY = 'flowcrm_session_v3';
+
+const DEFAULT_USERS = [
+  { username: 'admin', password: 'admin123' },
+  { username: 'manager', password: 'manager123' }
+];
+
+/* ---------- helpers ---------- */
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function getContacts() { return JSON.parse(localStorage.getItem(CONTACTS_KEY) || '[]'); }
+function saveContacts(list) { localStorage.setItem(CONTACTS_KEY, JSON.stringify(list)); }
+function getUsers() { return JSON.parse(localStorage.getItem(USERS_KEY) || '[]'); }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function initials(name, surname) {
+  const a = (name || '').trim()[0] || '';
+  const b = (surname || '').trim()[0] || '';
+  return (a + b).toUpperCase() || '?';
+}
+function money(n) { return '$' + Number(n || 0).toLocaleString('en-US'); }
+function escapeHtml(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+function statusClass(status) {
+  return 'badge-' + status.toLowerCase().replace(/\s+/g, '-');
+}
+
+/* ---------- init ---------- */
+function initStorage() {
+  if (!localStorage.getItem(USERS_KEY)) {
+    localStorage.setItem(USERS_KEY, JSON.stringify(DEFAULT_USERS));
+  }
+  if (!localStorage.getItem(CONTACTS_KEY)) {
+    const demo = [
+      { id: uid(), userId: '1001', name: 'Alice', surname: 'Morgan', email: 'alice@technova.io',
+        country: 'United Kingdom', age: 34, amountLost: 12400, amountPaid: 3000,
+        brand: 'BrandX', address: '12 Oxford St, London', status: 'In process' },
+      { id: uid(), userId: '1002', name: 'James', surname: 'Carter', email: 'j.carter@apexgroup.com',
+        country: 'United States', age: 47, amountLost: 8700, amountPaid: 0,
+        brand: 'BrandY', address: '500 Market St, San Francisco', status: 'Call back' },
+      { id: uid(), userId: '1003', name: 'Lena', surname: 'Rivera', email: 'lena.r@brightsolutions.co',
+        country: 'Spain', age: 29, amountLost: 23000, amountPaid: 8500,
+        brand: 'BrandZ', address: 'Calle Mayor 5, Madrid', status: 'In process' }
+    ];
+    localStorage.setItem(CONTACTS_KEY, JSON.stringify(demo));
+  }
+}
+
+/* ---------- login ---------- */
+function attemptLogin() {
+  const user = document.getElementById('loginUser').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  const errBox = document.getElementById('loginError');
+
+  if (!user || !pass) {
+    errBox.textContent = 'Please enter both username and password.';
+    errBox.style.display = 'block';
+    return;
+  }
+  const found = getUsers().find(u => u.username === user && u.password === pass);
+  if (!found) {
+    errBox.textContent = 'Invalid username or password.';
+    errBox.style.display = 'block';
+    return;
+  }
+  localStorage.setItem(SESSION_KEY, user);
+  errBox.style.display = 'none';
+  showApp(user);
+}
+function logout() {
+  localStorage.removeItem(SESSION_KEY);
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('loginPass').value = '';
+}
+function showApp(username) {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('welcomeUser').textContent = 'Signed in as ' + username;
+  renderContacts();
+}
+
+/* ---------- reset login data (the fix) ---------- */
+function resetLoginData() {
+  if (!confirm('This will remove saved users, leads and session, then reload with default login admin / admin123. Continue?')) return;
+  ['flowcrm_users','flowcrm_users_v2','flowcrm_users_v3',
+   'flowcrm_contacts','flowcrm_contacts_v2','flowcrm_contacts_v3',
+   'flowcrm_session','flowcrm_session_v2','flowcrm_session_v3']
+    .forEach(k => localStorage.removeItem(k));
+  location.reload();
+}
+
+/* ---------- render ---------- */
+let editingId = null;
+
+function renderContacts() {
+  const all = getContacts();
+  const search = (document.getElementById('searchInput').value || '').toLowerCase();
+  const statusFilter = document.getElementById('statusFilter').value;
+
+  const filtered = all.filter(c => {
+    const matchesStatus = !statusFilter || c.status === statusFilter;
+    const hay = [c.userId, c.name, c.surname, c.email, c.brand, c.country, c.address]
+      .map(v => (v || '').toString().toLowerCase()).join(' ');
+    return matchesStatus && hay.includes(search);
+  });
+
+  document.getElementById('statContacts').textContent = all.length;
+  document.getElementById('statProcess').textContent = all.filter(c => c.status === 'In process').length;
+  document.getElementById('statLost').textContent = money(all.reduce((s,c) => s + Number(c.amountLost || 0), 0));
+  document.getElementById('statPaid').textContent = money(all.reduce((s,c) => s + Number(c.amountPaid || 0), 0));
+
+  const wrap = document.getElementById('tableWrap');
+
+  if (filtered.length === 0) {
+    wrap.innerHTML = '<div class="empty-state"><i class="fas fa-user-tag" style="font-size:2rem;margin-bottom:10px;display:block;"></i>' +
+      (all.length === 0 ? 'No leads yet. Click “Add lead” to create one.' : 'No leads match your filters.') +
+      '</div>';
+    return;
+  }
+
+  let html = '<table><thead><tr>' +
+    '<th>User ID</th><th>Name</th><th>Email</th><th>Country</th><th>Age</th>' +
+    '<th>Amount lost</th><th>Amount paid</th><th>Brand</th><th>Address</th><th>Status</th>' +
+    '<th style="text-align:right;">Actions</th>' +
+    '</tr></thead><tbody>';
+
+  filtered.forEach(c => {
+    html += `<tr>
+      <td><strong>${escapeHtml(c.userId || '—')}</strong></td>
+      <td>
+        <div class="contact-cell">
+          <div class="contact-avatar">${initials(c.name, c.surname)}</div>
+          <div class="contact-name">${escapeHtml((c.name||'') + ' ' + (c.surname||'')).trim() || '—'}</div>
+        </div>
+      </td>
+      <td>${escapeHtml(c.email || '—')}</td>
+      <td>${escapeHtml(c.country || '—')}</td>
+      <td>${c.age != null && c.age !== '' ? escapeHtml(c.age) : '—'}</td>
+      <td class="money-lost">${money(c.amountLost)}</td>
+      <td class="money-paid">${money(c.amountPaid)}</td>
+      <td>${escapeHtml(c.brand || '—')}</td>
+      <td>${escapeHtml(c.address || '—')}</td>
+      <td><span class="badge ${statusClass(c.status)}">${escapeHtml(c.status)}</span></td>
+      <td style="text-align:right; white-space:nowrap;">
+        <button class="icon-btn" title="Edit" onclick="openEdit('${c.id}')"><i class="fas fa-pen"></i></button>
+        <button class="icon-btn delete" title="Delete" onclick="deleteContact('${c.id}')"><i class="fas fa-trash"></i></button>
+      </td>
+    </tr>`;
+  });
+
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}
+
+/* ---------- add / edit ---------- */
+function openAddModal() {
+  editingId = null;
+  document.getElementById('modalTitle').textContent = 'Add lead';
+  ['cUserId','cName','cSurname','cEmail','cCountry','cAge','cBrand','cAddress','cAmountLost','cAmountPaid']
+    .forEach(id => document.getElementById(id).value = '');
+  document.getElementById('cStatus').value = 'No answer';
+  document.getElementById('contactModal').classList.add('open');
+  document.getElementById('cUserId').focus();
+}
+
+function openEdit(id) {
+  const c = getContacts().find(x => x.id === id);
+  if (!c) return;
+  editingId = id;
+  document.getElementById('modalTitle').textContent = 'Edit lead';
+  document.getElementById('cUserId').value = c.userId || '';
+  document.getElementById('cName').value = c.name || '';
+  document.getElementById('cSurname').value = c.surname || '';
+  document.getElementById('cEmail').value = c.email || '';
+  document.getElementById('cCountry').value = c.country || '';
+  document.getElementById('cAge').value = c.age != null ? c.age : '';
+  document.getElementById('cBrand').value = c.brand || '';
+  document.getElementById('cAddress').value = c.address || '';
+  document.getElementById('cAmountLost').value = c.amountLost != null ? c.amountLost : '';
+  document.getElementById('cAmountPaid').value = c.amountPaid != null ? c.amountPaid : '';
+  document.getElementById('cStatus').value = c.status || 'No answer';
+  document.getElementById('contactModal').classList.add('open');
+  document.getElementById('cUserId').focus();
+}
+
+function closeModal() {
+  document.getElementById('contactModal').classList.remove('open');
+  editingId = null;
+}
+
+function saveContact() {
+  const userId = document.getElementById('cUserId').value.trim();
+  const name = document.getElementById('cName').value.trim();
+
+  if (!userId) { toast('User ID is required'); document.getElementById('cUserId').focus(); return; }
+  if (!name) { toast('Name is required'); document.getElementById('cName').focus(); return; }
+
+  const contact = {
+    id: editingId || uid(),
+    userId,
+    name,
+    surname: document.getElementById('cSurname').value.trim(),
+    email: document.getElementById('cEmail').value.trim(),
+    country: document.getElementById('cCountry').value.trim(),
+    age: document.getElementById('cAge').value === '' ? '' : Number(document.getElementById('cAge').value),
+    amountLost: Number(document.getElementById('cAmountLost').value) || 0,
+    amountPaid: Number(document.getElementById('cAmountPaid').value) || 0,
+    brand: document.getElementById('cBrand').value.trim(),
+    address: document.getElementById('cAddress').value.trim(),
+    status: document.getElementById('cStatus').value
+  };
+
+  const contacts = getContacts();
+  const dup = contacts.find(c => c.userId === userId && c.id !== contact.id);
+  if (dup) { toast('That User ID already exists'); return; }
+
+  if (editingId) {
+    const idx = contacts.findIndex(c => c.id === editingId);
+    if (idx > -1) contacts[idx] = contact;
+    toast('Lead updated');
+  } else {
+    contacts.push(contact);
+    toast('Lead added');
+  }
+
+  saveContacts(contacts);
+  closeModal();
+  renderContacts();
+}
+
+/* ---------- delete ---------- */
+function deleteContact(id) {
+  const c = getContacts().find(x => x.id === id);
+  if (!c) return;
+  const label = ((c.name || '') + ' ' + (c.surname || '')).trim() || c.userId;
+  if (!confirm(`Delete lead "${label}"? This cannot be undone.`)) return;
+
+  const contacts = getContacts().filter(x => x.id !== id);
+  saveContacts(contacts);
+  renderContacts();
+  toast('Lead deleted');
+}
+
+/* ---------- events ---------- */
+document.getElementById('loginBtn').addEventListener('click', attemptLogin);
+document.getElementById('loginPass').addEventListener('keydown', e => { if (e.key === 'Enter') attemptLogin(); });
+document.getElementById('loginUser').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('loginPass').focus(); });
+document.getElementById('resetLoginLink').addEventListener('click', resetLoginData);
+
+document.getElementById('logoutBtn').addEventListener('click', logout);
+document.getElementById('addContactBtn').addEventListener('click', openAddModal);
+document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+document.getElementById('saveContactBtn').addEventListener('click', saveContact);
+document.getElementById('searchInput').addEventListener('input', renderContacts);
+document.getElementById('statusFilter').addEventListener('change', renderContacts);
+
+document.getElementById('contactModal').addEventListener('click', e => {
+  if (e.target.id === 'contactModal') closeModal();
+});
+
+/* ---------- boot ---------- */
+initStorage();
+const existingSession = localStorage.getItem(SESSION_KEY);
+if (existingSession) {
+  showApp(existingSession);
+} else {
+  document.getElementById('loginScreen').style.display = 'flex';
+}
+</script>
+</body>
+</html>
